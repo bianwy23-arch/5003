@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>仓储风控管控台</title>
+    <style>
+        :root {
+            --bg: #0c111b;
+            --card: rgba(255, 255, 255, 0.06);
+            --card-strong: rgba(255, 255, 255, 0.12);
+            --text: #e8edf5;
+            --muted: #b4bed1;
+            --accent: #6ee7b7;
+            --accent-2: #60a5fa;
+            --danger: #f87171;
+            --shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+            --radius: 16px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: radial-gradient(circle at 20% 20%, rgba(96,165,250,0.15), transparent 30%),
+                        radial-gradient(circle at 80% 0%, rgba(110,231,183,0.2), transparent 28%),
+                        var(--bg);
+            color: var(--text);
+            font-family: "Space Grotesk", "Manrope", "Segoe UI", sans-serif;
+            min-height: 100vh;
+        }
+        .page { max-width: 1200px; margin: 0 auto; padding: 36px 24px 60px; }
+        header {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 18px;
+            align-items: center;
+            margin-bottom: 22px;
+        }
+        .hero {
+            background: linear-gradient(120deg, rgba(96,165,250,0.18), rgba(110,231,183,0.2));
+            border: 1px solid rgba(255,255,255,0.08);
+            padding: 18px 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+        .hero h1 { margin: 0 0 8px; font-size: 24px; letter-spacing: 0.2px; }
+        .hero p { margin: 0; color: var(--muted); }
+        .panel {
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: var(--radius);
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: var(--shadow);
+        }
+        .panel h2 { margin: 0 0 8px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .panel .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+        .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+        label { display: block; font-weight: 600; margin-bottom: 6px; }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            font-size: 14px;
+        }
+        textarea { min-height: 80px; resize: vertical; }
+        .inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 11px 16px;
+            color: #0c111b;
+            font-weight: 700;
+            cursor: pointer;
+            background: linear-gradient(120deg, var(--accent), var(--accent-2));
+            box-shadow: 0 12px 30px rgba(96,165,250,0.25);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+        }
+        .btn-danger {
+            background: linear-gradient(120deg, var(--danger), #fb7185);
+            color: #fff;
+            box-shadow: 0 12px 30px rgba(248,113,113,0.25);
+        }
+        .btn-danger:hover { box-shadow: 0 14px 36px rgba(248,113,113,0.35); }
+        button:hover { transform: translateY(-1px); box-shadow: 0 14px 36px rgba(96,165,250,0.32); }
+        button:active { transform: translateY(0); opacity: 0.92; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 8px; text-align: left; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        th { color: var(--muted); font-weight: 600; }
+        .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,0.08); }
+        .status-approved { background: rgba(110,231,183,0.18); color: #c4f3df; }
+        .status-pending { background: rgba(96,165,250,0.18); color: #c8ddff; }
+        .status-reviewing { background: rgba(251,191,36,0.18); color: #ffe6b3; }
+        .status-rejected { background: rgba(248,113,113,0.18); color: #ffd1d1; }
+        .pill { padding: 6px 10px; border-radius: 10px; background: var(--card-strong); color: var(--text); font-weight: 600; }
+        .section-title { font-size: 15px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin: 26px 0 8px; }
+        .top-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .input-compact { width: auto; min-width: 220px; }
+        .toast {
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            background: #101827;
+            color: #e0f2fe;
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255,255,255,0.08);
+            opacity: 0;
+            transform: translateY(-8px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 50;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+        .card {
+            background: var(--card);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 14px;
+            padding: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+        .card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(130deg, rgba(110,231,183,0.12), rgba(96,165,250,0.08));
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .card:hover::after { opacity: 1; }
+        .card .label { color: var(--muted); font-size: 13px; }
+        .card .value { font-size: 26px; font-weight: 700; margin-top: 6px; position: relative; z-index: 1; }
+        .log {
+            background: #0b0f17;
+            border-radius: 12px;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.07);
+            font-size: 13px;
+            color: var(--muted);
+            height: 120px;
+            overflow-y: auto;
+        }
+        .tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+            font-size: 12px;
+            margin-right: 6px;
+        }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .danger { color: var(--danger); }
+        .small { font-size: 13px; color: var(--muted); }
+        @media (max-width: 720px) {
+            header { grid-template-columns: 1fr; }
+            .flex-between { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header>
+            <div class="hero">
+                <h1>仓储风控管控台</h1>
+                <p>覆盖 SKU、标签版本、出货批次和双人审核的轻量前端。支持本地 API 快速联调。</p>
+            </div>
+            <div class="panel">
+                <div class="top-actions">
+                    <div class="input-compact">
+                        <label for="baseUrl">API 基址</label>
+                        <input id="baseUrl" type="text" value="http://127.0.0.1:8000/api" />
+                    </div>
+                    <button id="refreshBtn">同步数据</button>
+                </div>
+                <p class="hint">默认对接 Django API (/api/*)。如有代理或端口变化可随时修改。</p>
+            </div>
+        </header>
+
+        <section>
+            <div class="section-title">总览</div>
+            <div class="cards">
+                <div class="card">
+                    <div class="label">SKU</div>
+                    <div class="value" id="skuCount">-</div>
+                </div>
+                <div class="card">
+                    <div class="label">标签版本</div>
+                    <div class="value" id="labelCount">-</div>
+                </div>
+                <div class="card">
+                    <div class="label">出货批次</div>
+                    <div class="value" id="batchCount">-</div>
+                </div>
+                <div class="card">
+                    <div class="label">状态分布</div>
+                    <div class="value" id="statusSnapshot">-</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>库位与库存</h2>
+            <p class="hint">管理仓库库位，查看实时库存。</p>
+            <div class="grid">
+                <form id="locationForm" class="panel" style="margin:0;">
+                    <label>库位编码</label>
+                    <input name="code" placeholder="如 A-01-01" required />
+                    <label style="margin-top:10px;">库位类型</label>
+                    <select name="location_type">
+                        <option value="receiving">收货区</option>
+                        <option value="storage" selected>存储区</option>
+                        <option value="picking">拣货区</option>
+                        <option value="shipping">发货区</option>
+                    </select>
+                    <label style="margin-top:10px;">描述</label>
+                    <input name="description" placeholder="可选" />
+                    <label class="inline" style="margin-top:10px; gap:6px;">
+                        <input type="checkbox" name="is_active" checked style="width:auto;"> 启用
+                    </label>
+                    <div style="margin-top:12px;" class="flex-between">
+                        <span class="small">用于入库、拣货位置</span>
+                        <button type="submit">创建库位</button>
+                    </div>
+                </form>
+
+                <div class="panel" style="margin:0;">
+                    <div class="flex-between">
+                        <div>
+                            <h3 style="margin:0 0 4px;">库位列表</h3>
+                            <p class="hint" style="margin:0;">最新 50 条</p>
+                        </div>
+                        <button type="button" id="reloadLocations">刷新</button>
+                    </div>
+                    <div style="overflow-x:auto; margin-top:8px; max-height:220px;">
+                        <table>
+                            <thead>
+                                <tr><th>ID</th><th>编码</th><th>类型</th><th>启用</th><th>描述</th><th>操作</th></tr>
+                            </thead>
+                            <tbody id="locationTable"><tr><td colspan="6" class="small">加载中...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+                    <div class="panel" style="background: var(--card-strong); margin-top:12px;">
+                        <div class="inline" style="flex-wrap:wrap; gap:8px;">
+                            <input id="locationUpdateId" class="input-compact" placeholder="库位 ID" />
+                            <select id="locationUpdateType">
+                                <option value="">类型(可选)</option>
+                                <option value="receiving">收货区</option>
+                                <option value="storage">存储区</option>
+                                <option value="picking">拣货区</option>
+                                <option value="shipping">发货区</option>
+                            </select>
+                            <input id="locationUpdateDesc" class="input-compact" placeholder="描述(可选)" />
+                            <label class="inline" style="gap:6px;"><input type="checkbox" id="locationUpdateActive" style="width:auto;"> 启用</label>
+                            <button type="button" id="locationUpdateBtn">更新库位</button>
+                        </div>
+                        <p class="hint" style="margin:6px 0 0;">留空表示不修改；使用 PATCH 部分更新。</p>
+                    </div>
+
+            <div class="panel" style="margin-top:14px;">
+                <div class="flex-between">
+                    <div>
+                        <h3 style="margin:0 0 4px;">实时库存</h3>
+                        <p class="hint" style="margin:0;">按库位 + 标签版本聚合</p>
+                    </div>
+                    <button type="button" id="reloadInventory">刷新</button>
+                </div>
+                <div style="overflow-x:auto; margin-top:8px; max-height:240px;">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>库位</th><th>SKU</th><th>版本</th><th>数量</th><th>更新时间</th></tr>
+                        </thead>
+                        <tbody id="inventoryTable"><tr><td colspan="6" class="small">加载中...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>入库单 & 明细</h2>
+            <p class="hint">创建入库单并添加明细（指定标签版本与目标库位）。</p>
+            <div class="grid">
+                <form id="receiptForm" class="panel" style="margin:0;">
+                    <label>入库单号</label>
+                    <input name="receipt_no" placeholder="如 R-202412-01" required />
+                    <label style="margin-top:10px;">外部单号</label>
+                    <input name="reference_no" placeholder="可选" />
+                    <label style="margin-top:10px;">Operator ID</label>
+                    <input name="operator" placeholder="可选" />
+                    <div style="margin-top:12px;" class="flex-between">
+                        <span class="small">状态默认 draft</span>
+                        <button type="submit">创建入库单</button>
+                    </div>
+                </form>
+
+                <form id="receiptItemForm" class="panel" style="margin:0;">
+                    <label>入库单 ID</label>
+                    <input name="receipt" placeholder="必填" required />
+                    <label style="margin-top:10px;">标签版本 ID</label>
+                    <input name="label_version" placeholder="必填" required />
+                    <label style="margin-top:10px;">目标库位 ID</label>
+                    <input name="target_location" placeholder="必填" required />
+                    <label style="margin-top:10px;">申报数量</label>
+                    <input name="quantity_declared" type="number" min="0" required />
+                    <label style="margin-top:10px;">实收数量</label>
+                    <input name="quantity_received" type="number" min="0" required />
+                    <label style="margin-top:10px;">扫描哈希</label>
+                    <input name="scanned_hash" placeholder="可选" />
+                    <div style="margin-top:12px;" class="flex-between">
+                        <span class="small">使用 receipt/{id}/items/ 添加</span>
+                        <button type="submit">添加入库明细</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel" style="margin-top:14px;">
+                <div class="flex-between">
+                    <div>
+                        <h3 style="margin:0 0 4px;">入库单列表</h3>
+                        <p class="hint" style="margin:0;">最新 50 条，含明细数量</p>
+                    </div>
+                    <button type="button" id="reloadReceipts">刷新</button>
+                </div>
+                <div style="overflow-x:auto; margin-top:8px; max-height:260px;">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>单号</th><th>状态</th><th>操作员</th><th>明细数</th><th>创建时间</th><th>操作</th></tr>
+                        </thead>
+                        <tbody id="receiptTable"><tr><td colspan="7" class="small">加载中...</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="panel" style="background: var(--card-strong); margin-top:12px;">
+                    <div class="inline" style="flex-wrap:wrap; gap:8px;">
+                        <input id="receiptUpdateId" class="input-compact" placeholder="入库单 ID" />
+                        <select id="receiptUpdateStatus">
+                            <option value="">状态(可选)</option>
+                            <option value="draft">draft</option>
+                            <option value="processing">processing</option>
+                            <option value="completed">completed</option>
+                        </select>
+                        <input id="receiptUpdateRef" class="input-compact" placeholder="外部单号(可选)" />
+                        <input id="receiptUpdateOperator" class="input-compact" placeholder="Operator ID(可选)" />
+                        <button type="button" id="receiptUpdateBtn">更新入库单</button>
+                    </div>
+                    <p class="hint" style="margin:6px 0 0;">留空字段不修改，使用 PATCH 部分更新。</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>出库执行 & 库存流水</h2>
+            <p class="hint">将批次转化为拣货任务，并查看出入库流水。</p>
+            <div class="grid">
+                <form id="executionForm" class="panel" style="margin:0;">
+                    <label>批次 ID</label>
+                    <input name="batch" placeholder="必填，对应 ShipmentBatch ID" required />
+                    <label style="margin-top:10px;">拣货员 Operator ID</label>
+                    <input name="picker" placeholder="可选" />
+                    <label style="margin-top:10px;">状态</label>
+                    <select name="status">
+                        <option value="assigned">assigned</option>
+                        <option value="picking">picking</option>
+                        <option value="packed">packed</option>
+                        <option value="shipped">shipped</option>
+                    </select>
+                    <label style="margin-top:10px;">物流单号</label>
+                    <input name="tracking_number" placeholder="可选" />
+                    <div style="margin-top:12px;" class="flex-between">
+                        <span class="small">批次需存在</span>
+                        <button type="submit">创建执行单</button>
+                    </div>
+                </form>
+
+                <div class="panel" style="margin:0;">
+                    <div class="flex-between">
+                        <div>
+                            <h3 style="margin:0 0 4px;">执行列表</h3>
+                            <p class="hint" style="margin:0;">最新 50 条</p>
+                        </div>
+                        <button type="button" id="reloadExecutions">刷新</button>
+                    </div>
+                    <div style="overflow-x:auto; margin-top:8px; max-height:220px;">
+                        <table>
+                            <thead>
+                                <tr><th>ID</th><th>批次</th><th>拣货员</th><th>状态</th><th>物流单号</th><th>操作</th></tr>
+                            </thead>
+                            <tbody id="executionTable"><tr><td colspan="6" class="small">加载中...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="panel" style="background: var(--card-strong); margin-top:12px;">
+                        <div class="inline" style="flex-wrap:wrap; gap:8px;">
+                            <input id="executionUpdateId" class="input-compact" placeholder="执行 ID" />
+                            <select id="executionUpdateStatus">
+                                <option value="">状态(可选)</option>
+                                <option value="assigned">assigned</option>
+                                <option value="picking">picking</option>
+                                <option value="packed">packed</option>
+                                <option value="shipped">shipped</option>
+                            </select>
+                            <input id="executionUpdatePicker" class="input-compact" placeholder="拣货员ID(可选)" />
+                            <input id="executionUpdateTracking" class="input-compact" placeholder="物流单号(可选)" />
+                            <button type="button" id="executionUpdateBtn">更新执行</button>
+                        </div>
+                        <p class="hint" style="margin:6px 0 0;">留空字段不修改，使用 PATCH 部分更新。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-top:14px;">
+                <div class="flex-between">
+                    <div>
+                        <h3 style="margin:0 0 4px;">库存流水</h3>
+                        <p class="hint" style="margin:0;">只读，最新 50 条</p>
+                    </div>
+                    <button type="button" id="reloadTransactions">刷新</button>
+                </div>
+                <div style="overflow-x:auto; margin-top:8px; max-height:240px;">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>类型</th><th>SKU</th><th>版本</th><th>库位</th><th>变动</th><th>余额</th><th>时间</th></tr>
+                        </thead>
+                        <tbody id="transactionTable"><tr><td colspan="8" class="small">加载中...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>SKU 管理</h2>
+            <p class="hint">创建 SKU 后，可以继续为其追加标签版本。</p>
+            <div class="grid">
+                <form id="skuForm" class="panel" style="margin:0;">
+                    <label>SKU 编码</label>
+                    <input name="sku_code" placeholder="如: SKU-001" required />
+                    <label style="margin-top:10px;">产品名称</label>
+                    <input name="product_name" placeholder="可选" />
+                    <div style="margin-top:12px;" class="flex-between">
+                        <span class="small">自动写入创建时间</span>
+                        <button type="submit">创建 SKU</button>
+                    </div>
+                </form>
+
+                <div class="panel" style="margin:0;">
+                    <div class="flex-between">
+                        <div>
+                            <h3 style="margin:0 0 4px;">SKU 列表</h3>
+                            <p class="hint" style="margin:0;">最新 50 条</p>
+                        </div>
+                        <button type="button" id="reloadSkus">刷新</button>
+                    </div>
+                    <div style="overflow-x:auto; margin-top:8px; max-height:260px;">
+                        <table>
+                            <thead>
+                                <tr><th>ID</th><th>SKU</th><th>名称</th><th>创建时间</th><th>操作</th></tr>
+                            </thead>
+                            <tbody id="skuTable"><tr><td colspan="5" class="small">加载中...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="panel" style="background: var(--card-strong); margin-top:12px;">
+                        <div class="inline">
+                            <input id="skuFetchId" class="input-compact" placeholder="输入 SKU ID 查询" />
+                            <button type="button" id="skuFetchBtn" type="button">获取 SKU</button>
+                        </div>
+                        <pre id="skuFetchResult" class="small" style="margin-top:8px; background:#0b0f17; padding:10px; border-radius:10px; min-height:40px;">等待查询...</pre>
+                    </div>
+                    <div class="panel" style="background: var(--card-strong); margin-top:12px;">
+                        <div class="inline" style="flex-wrap:wrap; gap:8px;">
+                            <input id="skuUpdateId" class="input-compact" placeholder="SKU ID" />
+                            <input id="skuUpdateCode" class="input-compact" placeholder="新 SKU 编码(可选)" />
+                            <input id="skuUpdateName" class="input-compact" placeholder="新产品名称(可选)" />
+                            <button type="button" id="skuUpdateBtn">更新 SKU</button>
+                        </div>
+                        <p class="hint" style="margin:6px 0 0;">留空字段不修改，使用 PATCH 部分更新。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>标签版本</h2>
+            <p class="hint">版本号自动递增，checksum 由服务器生成。</p>
+            <div class="grid">
+                <form id="labelForm" class="panel" style="margin:0;">
+                    <label>归属 SKU</label>
+                    <select name="sku" id="labelSkuSelect" required>
+                        <option value="">请选择 SKU</option>
+                    </select>
+                    <label style="margin-top:10px;">FNSKU</label>
+                    <input name="fnsku" placeholder="如: X001-TEST" required />
+                    <label style="margin-top:10px;">UPC</label>
+                    <input name="upc" placeholder="可选" />
+                    <label style="margin-top:10px;">创建人(文本)</label>
+                    <input name="created_by" placeholder="默认 system" />
+                    <div style="margin-top:12px;" class="flex-between">
+                        <span class="small">哈希由后端自动生成</span>
+                        <button type="submit">新增版本</button>
+                    </div>
+                </form>
+
+                <div class="panel" style="margin:0;">
+                    <div class="flex-between">
+                        <div>
+                            <h3 style="margin:0 0 4px;">版本列表</h3>
+                            <p class="hint" style="margin:0;">按创建时间倒序</p>
+                        </div>
+                        <button type="button" id="reloadLabels">刷新</button>
+                    </div>
+                    <div style="overflow-x:auto; margin-top:8px; max-height:260px;">
+                        <table>
+                            <thead>
+                                <tr><th>ID</th><th>SKU</th><th>版本号</th><th>FNSKU</th><th>UPC</th><th>Checksum</th><th>操作</th></tr>
+                            </thead>
+                            <tbody id="labelTable"><tr><td colspan="7" class="small">加载中...</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="panel" style="background: var(--card-strong); margin-top:12px;">
+                        <div class="inline">
+                            <input id="labelFetchId" class="input-compact" placeholder="输入标签版本 ID 查询" />
+                            <button type="button" id="labelFetchBtn">获取标签版本</button>
+                        </div>
+                        <pre id="labelFetchResult" class="small" style="margin-top:8px; background:#0b0f17; padding:10px; border-radius:10px; min-height:40px;">等待查询...</pre>
+                    </div>
+                    <div class="panel" style="background: var(--card-strong); margin-top:12px;">
+                        <div class="inline" style="flex-wrap:wrap; gap:8px;">
+                            <input id="labelUpdateId" class="input-compact" placeholder="标签版本 ID" />
+                            <input id="labelUpdateFnsku" class="input-compact" placeholder="FNSKU(可选)" />
+                            <input id="labelUpdateUpc" class="input-compact" placeholder="UPC(可选)" />
+                            <button type="button" id="labelUpdateBtn">更新标签版本</button>
+                        </div>
+                        <p class="hint" style="margin:6px 0 0;">仅可改 FNSKU/UPC，版本号与校验和自动处理。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>出货批次 & 审核</h2>
+            <p class="hint">通过 /batches/ 管理批次，使用 /batches/{id}/review/ 完成双人审核。</p>
+            <div class="grid">
+                <form id="batchForm" class="panel" style="margin:0;">
+                    <label>批次编码</label>
+                    <input name="batch_code" placeholder="如: BATCH-202412-01" required />
+                    <label style="margin-top:10px;">关联标签版本</label>
+                    <select name="label" id="batchLabelSelect" required>
+                        <option value="">请选择标签版本</option>
+                    </select>
+                    <label style="margin-top:10px;">数量</label>
+                    <input type="number" min="1" name="quantity" placeholder="数量" required />
+                    <div style="margin-top:12px;" class="flex-between">
+                        <span class="small">创建人暂未绑定，后台允许为空</span>
+                        <button type="submit">创建批次</button>
+                    </div>
+                </form>
+
+                <form id="reviewForm" class="panel" style="margin:0;">
+                    <label>选择批次</label>
+                    <select name="batch" id="reviewBatchSelect" required>
+                        <option value="">请选择批次</option>
+                    </select>
+                    <label style="margin-top:10px;">审核角色</label>
+                    <select name="role" required>
+                        <option value="1">一级审核</option>
+                        <option value="2">二级审核</option>
+                    </select>
+                    <label style="margin-top:10px;">审核人 Operator ID</label>
+                    <input name="operator" placeholder="如 1" required />
+                    <label style="margin-top:10px;">审核结果</label>
+                    <select name="approved" required>
+                        <option value="true">通过</option>
+                        <option value="false">拒绝</option>
+                    </select>
+                    <label style="margin-top:10px;">备注</label>
+                    <textarea name="comment" placeholder="可选"></textarea>
+                    <div style="margin-top:12px;" class="flex-between">
+                        <span class="small">防止自审/重复审核的校验在后端执行</span>
+                        <button type="submit">提交审核</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel" style="margin-top:14px;">
+                <div class="flex-between">
+                    <div>
+                        <h3 style="margin:0 0 4px;">批次列表</h3>
+                        <p class="hint" style="margin:0;">最新 50 条，含审核状态</p>
+                    </div>
+                    <div class="inline">
+                        <button type="button" id="reloadBatches">刷新</button>
+                    </div>
+                </div>
+                <div style="overflow-x:auto; margin-top:8px; max-height:320px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th><th>批次</th><th>标签</th><th>数量</th><th>状态</th><th>一级</th><th>二级</th><th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batchTable"><tr><td colspan="8" class="small">加载中...</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="panel" style="background: var(--card-strong); margin-top:12px;">
+                    <div class="inline">
+                        <input id="batchFetchId" class="input-compact" placeholder="输入批次 ID 查询" />
+                        <button type="button" id="batchFetchBtn">获取批次</button>
+                    </div>
+                    <pre id="batchFetchResult" class="small" style="margin-top:8px; background:#0b0f17; padding:10px; border-radius:10px; min-height:40px;">等待查询...</pre>
+                </div>
+                <div class="panel" style="background: var(--card-strong); margin-top:12px;">
+                    <div class="inline" style="flex-wrap:wrap; gap:8px;">
+                        <input id="batchUpdateId" class="input-compact" placeholder="批次 ID" />
+                        <input id="batchUpdateCode" class="input-compact" placeholder="批次编码(可选)" />
+                        <input id="batchUpdateLabel" class="input-compact" placeholder="标签版本 ID(可选)" />
+                        <input id="batchUpdateQty" class="input-compact" type="number" min="0" placeholder="数量(可选)" />
+                        <button type="button" id="batchUpdateBtn">更新批次</button>
+                    </div>
+                    <p class="hint" style="margin:6px 0 0;">状态/审核字段不可在此修改，使用 PATCH 部分更新。</p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="section-title">请求日志</div>
+            <div class="log" id="logBox">等待操作...</div>
+        </section>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const state = {
+            baseUrl: 'http://127.0.0.1:8000/api',
+            skus: [],
+            labels: [],
+            batches: [],
+            locations: [],
+            inventory: [],
+            receipts: [],
+            executions: [],
+            transactions: []
+        };
+
+        const toastEl = document.getElementById('toast');
+        const logBox = document.getElementById('logBox');
+
+        function getCookie(name) {
+            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return match ? decodeURIComponent(match[2]) : null;
+        }
+
+        function showToast(msg, tone = 'info') {
+            toastEl.textContent = msg;
+            toastEl.style.borderColor = tone === 'error' ? 'rgba(248,113,113,0.35)' : 'rgba(96,165,250,0.3)';
+            toastEl.classList.add('show');
+            setTimeout(() => toastEl.classList.remove('show'), 2200);
+        }
+
+        function log(msg) {
+            const now = new Date().toLocaleTimeString();
+            const line = `[${now}] ${msg}`;
+            logBox.textContent = line + '\\n' + (logBox.textContent || '');
+        }
+
+        async function apiFetch(path, options = {}) {
+            const url = `${state.baseUrl.replace(/\/$/, '')}/${path}`;
+            const headers = {
+                'Content-Type': 'application/json',
+                ...(options.headers || {})
+            };
+            const csrf = getCookie('csrftoken');
+            if (csrf) headers['X-CSRFToken'] = csrf;
+            const opts = {
+                ...options,
+                headers,
+                credentials: 'include'
+            };
+            const res = await fetch(url, opts);
+            let data = null;
+            try { data = await res.json(); } catch (e) { /* ignore */ }
+            if (!res.ok) {
+                const detail = data ? JSON.stringify(data) : res.statusText;
+                throw new Error(detail);
+            }
+            return data;
+        }
+
+        function updateCounts() {
+            document.getElementById('skuCount').textContent = state.skus.length;
+            document.getElementById('labelCount').textContent = state.labels.length;
+            document.getElementById('batchCount').textContent = state.batches.length;
+            const statuses = state.batches.reduce((acc, b) => {
+                acc[b.status] = (acc[b.status] || 0) + 1;
+                return acc;
+            }, {});
+            const parts = Object.entries(statuses).map(([k, v]) => `${k}: ${v}`);
+            document.getElementById('statusSnapshot').textContent = parts.length ? parts.join(' / ') : '-';
+        }
+
+        function renderSkus() {
+            const tbody = document.getElementById('skuTable');
+            const select = document.getElementById('labelSkuSelect');
+            tbody.innerHTML = '';
+            select.innerHTML = '<option value=\"\">请选择 SKU</option>';
+            state.skus.slice(0, 50).forEach(sku => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${sku.id}</td>
+                    <td>${sku.sku_code}</td>
+                    <td>${sku.product_name || '-'}</td>
+                    <td>${new Date(sku.created_at).toLocaleString()}</td>
+                    <td><button type=\"button\" data-id=\"${sku.id}\" class=\"btn-danger btn-sku-del\">删除</button></td>
+                `;
+                tbody.appendChild(tr);
+                const opt = document.createElement('option');
+                opt.value = sku.id;
+                opt.textContent = `${sku.sku_code} ${sku.product_name || ''}`;
+                select.appendChild(opt);
+            });
+            if (!state.skus.length) tbody.innerHTML = '<tr><td colspan=\"5\" class=\"small\">暂无数据</td></tr>';
+            tbody.querySelectorAll('.btn-sku-del').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-id');
+                    if (!confirm('确认删除该 SKU？')) return;
+                    try {
+                        await apiFetch(`skus/${id}/`, { method: 'DELETE' });
+                        showToast('SKU 已删除');
+                        await loadSkus();
+                        await loadLabels();
+                        await loadBatches();
+                    } catch (err) {
+                        showToast('删除失败: ' + err.message, 'error');
+                    }
+                });
+            });
+        }
+
+        function renderLabels() {
+            const tbody = document.getElementById('labelTable');
+            const batchSelect = document.getElementById('batchLabelSelect');
+            tbody.innerHTML = '';
+            batchSelect.innerHTML = '<option value=\"\">请选择标签版本</option>';
+            state.labels.slice(0, 50).forEach(label => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${label.id}</td>
+                    <td>${label.sku_code}</td>
+                    <td>v${label.version_number}</td>
+                    <td>${label.fnsku || '-'}</td>
+                    <td>${label.upc || '-'}</td>
+                    <td class=\"small\">${label.checksum.slice(0,10)}...</td>
+                    <td><button type=\"button\" data-id=\"${label.id}\" class=\"btn-danger btn-label-del\">删除</button></td>
+                `;
+                tbody.appendChild(tr);
+                const opt = document.createElement('option');
+                opt.value = label.id;
+                opt.textContent = `${label.sku_code} / v${label.version_number}`;
+                batchSelect.appendChild(opt);
+            });
+            if (!state.labels.length) tbody.innerHTML = '<tr><td colspan=\"7\" class=\"small\">暂无数据</td></tr>';
+            tbody.querySelectorAll('.btn-label-del').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-id');
+                    if (!confirm('确认删除该标签版本？')) return;
+                    try {
+                        await apiFetch(`labels/${id}/`, { method: 'DELETE' });
+                        showToast('标签版本已删除');
+                        await loadLabels();
+                        await loadBatches();
+                    } catch (err) {
+                        showToast('删除失败: ' + err.message, 'error');
+                    }
+                });
+            });
+        }
+
+        function renderBatches() {
+            const tbody = document.getElementById('batchTable');
+            const reviewSelect = document.getElementById('reviewBatchSelect');
+            tbody.innerHTML = '';
+            reviewSelect.innerHTML = '<option value=\"\">请选择批次</option>';
+            state.batches.slice(0, 50).forEach(batch => {
+                const statusClass = `status-${batch.status}`;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${batch.id}</td>
+                    <td>${batch.batch_code}</td>
+                    <td>${batch.label_details ? batch.label_details.sku_code + ' v' + batch.label_details.version_number : batch.label}</td>
+                    <td>${batch.quantity}</td>
+                    <td><span class=\"badge ${statusClass}\">${batch.status}</span></td>
+                    <td>${batch.reviewer1_name || '-'}</td>
+                    <td>${batch.reviewer2_name || '-'}</td>
+                    <td><button type=\"button\" data-id=\"${batch.id}\" class=\"btn-danger btn-batch-del\">删除</button></td>
+                `;
+                tbody.appendChild(tr);
+                const opt = document.createElement('option');
+                opt.value = batch.id;
+                opt.textContent = `${batch.batch_code} (${batch.status})`;
+                reviewSelect.appendChild(opt);
+            });
+            if (!state.batches.length) tbody.innerHTML = '<tr><td colspan=\"8\" class=\"small\">暂无数据</td></tr>';
+            tbody.querySelectorAll('.btn-batch-del').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-id');
+                    if (!confirm('确认删除该批次？')) return;
+                    try {
+                        await apiFetch(`batches/${id}/`, { method: 'DELETE' });
+                        showToast('批次已删除');
+                        await loadBatches();
+                    } catch (err) {
+                        showToast('删除失败: ' + err.message, 'error');
+                    }
+                });
+            });
+        }
+
+        function renderLocations() {
+            const tbody = document.getElementById('locationTable');
+            tbody.innerHTML = '';
+            state.locations.slice(0, 50).forEach(loc => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${loc.id}</td><td>${loc.code}</td><td>${loc.location_type}</td><td>${loc.is_active ? '是' : '否'}</td><td>${loc.description || '-'}</td><td><button type="button" class="btn-danger btn-location-del" data-id="${loc.id}">删除</button></td>`;
+                tbody.appendChild(tr);
+            });
+            if (!state.locations.length) tbody.innerHTML = '<tr><td colspan=\"6\" class=\"small\">暂无数据</td></tr>';
+            tbody.querySelectorAll('.btn-location-del').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-id');
+                    if (!confirm('确认删除该库位？')) return;
+                    try {
+                        await apiFetch(`locations/${id}/`, { method: 'DELETE' });
+                        showToast('库位已删除');
+                        await loadLocations();
+                        await loadInventory();
+                    } catch (err) {
+                        showToast('删除失败: ' + err.message, 'error');
+                    }
+                });
+            });
+        }
+
+        function renderInventory() {
+            const tbody = document.getElementById('inventoryTable');
+            tbody.innerHTML = '';
+            state.inventory.slice(0, 50).forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${row.id}</td><td>${row.location_code}</td><td>${row.sku_code}</td><td>v${row.version_number}</td><td>${row.quantity}</td><td>${new Date(row.updated_at).toLocaleString()}</td>`;
+                tbody.appendChild(tr);
+            });
+            if (!state.inventory.length) tbody.innerHTML = '<tr><td colspan=\"6\" class=\"small\">暂无数据</td></tr>';
+        }
+
+        function renderReceipts() {
+            const tbody = document.getElementById('receiptTable');
+            tbody.innerHTML = '';
+            state.receipts.slice(0, 50).forEach(rc => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${rc.id}</td><td>${rc.receipt_no}</td><td>${rc.status}</td><td>${rc.operator_name || '-'}</td><td>${(rc.items || []).length}</td><td>${new Date(rc.created_at).toLocaleString()}</td><td><button type="button" class="btn-danger btn-receipt-del" data-id="${rc.id}">删除</button></td>`;
+                tbody.appendChild(tr);
+            });
+            if (!state.receipts.length) tbody.innerHTML = '<tr><td colspan=\"7\" class=\"small\">暂无数据</td></tr>';
+            tbody.querySelectorAll('.btn-receipt-del').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-id');
+                    if (!confirm('确认删除该入库单及其明细？')) return;
+                    try {
+                        await apiFetch(`receipts/${id}/`, { method: 'DELETE' });
+                        showToast('入库单已删除');
+                        await loadReceipts();
+                        await loadInventory();
+                        await loadTransactions();
+                    } catch (err) {
+                        showToast('删除失败: ' + err.message, 'error');
+                    }
+                });
+            });
+        }
+
+        function renderExecutions() {
+            const tbody = document.getElementById('executionTable');
+            tbody.innerHTML = '';
+            state.executions.slice(0, 50).forEach(exe => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${exe.id}</td><td>${exe.batch_code || exe.batch}</td><td>${exe.picker_name || '-'}</td><td>${exe.status}</td><td>${exe.tracking_number || '-'}</td><td><button type="button" class="btn-danger btn-execution-del" data-id="${exe.id}">删除</button></td>`;
+                tbody.appendChild(tr);
+            });
+            if (!state.executions.length) tbody.innerHTML = '<tr><td colspan=\"6\" class=\"small\">暂无数据</td></tr>';
+            tbody.querySelectorAll('.btn-execution-del').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-id');
+                    if (!confirm('确认删除该执行单？')) return;
+                    try {
+                        await apiFetch(`executions/${id}/`, { method: 'DELETE' });
+                        showToast('执行单已删除');
+                        await loadExecutions();
+                    } catch (err) {
+                        showToast('删除失败: ' + err.message, 'error');
+                    }
+                });
+            });
+        }
+
+        function renderTransactions() {
+            const tbody = document.getElementById('transactionTable');
+            tbody.innerHTML = '';
+            state.transactions.slice(0, 50).forEach(tx => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${tx.id}</td><td>${tx.transaction_type}</td><td>${tx.sku_code}</td><td>v${tx.version_number}</td><td>${tx.location_code}</td><td>${tx.quantity_change}</td><td>${tx.balance_after}</td><td>${new Date(tx.timestamp).toLocaleString()}</td>`;
+                tbody.appendChild(tr);
+            });
+            if (!state.transactions.length) tbody.innerHTML = '<tr><td colspan=\"8\" class=\"small\">暂无数据</td></tr>';
+        }
+
+        async function loadSkus() {
+            const data = await apiFetch('skus/');
+            state.skus = data;
+            renderSkus();
+            updateCounts();
+            log('已刷新 SKU');
+        }
+
+        async function loadLabels() {
+            const data = await apiFetch('labels/');
+            state.labels = data;
+            renderLabels();
+            updateCounts();
+            log('已刷新标签版本');
+        }
+
+        async function loadBatches() {
+            const data = await apiFetch('batches/');
+            state.batches = data;
+            renderBatches();
+            updateCounts();
+            log('已刷新批次');
+        }
+
+        async function loadLocations() {
+            const data = await apiFetch('locations/');
+            state.locations = data;
+            renderLocations();
+            log('已刷新库位');
+        }
+
+        async function loadInventory() {
+            const data = await apiFetch('inventory/');
+            state.inventory = data;
+            renderInventory();
+            log('已刷新库存');
+        }
+
+        async function loadReceipts() {
+            const data = await apiFetch('receipts/');
+            state.receipts = data;
+            renderReceipts();
+            log('已刷新入库单');
+        }
+
+        async function loadExecutions() {
+            const data = await apiFetch('executions/');
+            state.executions = data;
+            renderExecutions();
+            log('已刷新执行单');
+        }
+
+        async function loadTransactions() {
+            const data = await apiFetch('transactions/');
+            state.transactions = data;
+            renderTransactions();
+            log('已刷新库存流水');
+        }
+
+        async function fetchAndShow(path, inputId, resultId) {
+            const idInput = document.getElementById(inputId);
+            const resultBox = document.getElementById(resultId);
+            const id = (idInput?.value || '').trim();
+            if (!id) { showToast('请输入 ID', 'error'); return; }
+            try {
+                const data = await apiFetch(`${path}/${id}/`);
+                resultBox.textContent = JSON.stringify(data, null, 2);
+                showToast('获取成功');
+            } catch (err) {
+                resultBox.textContent = `获取失败: ${err.message}`;
+                showToast('获取失败', 'error');
+            }
+        }
+
+        function bindForms() {
+            document.getElementById('baseUrl').addEventListener('change', (e) => {
+                state.baseUrl = e.target.value;
+                localStorage.setItem('warehouse_api_base', state.baseUrl);
+                showToast('已更新 API 基址');
+            });
+
+            document.getElementById('refreshBtn').addEventListener('click', async () => {
+                try {
+                    await Promise.all([
+                        loadSkus(),
+                        loadLabels(),
+                        loadBatches(),
+                        loadLocations(),
+                        loadInventory(),
+                        loadReceipts(),
+                        loadExecutions(),
+                        loadTransactions()
+                    ]);
+                    showToast('数据已同步');
+                } catch (err) {
+                    showToast('同步失败: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('reloadSkus').addEventListener('click', () => loadSkus().catch(err => showToast(err.message, 'error')));
+            document.getElementById('reloadLabels').addEventListener('click', () => loadLabels().catch(err => showToast(err.message, 'error')));
+            document.getElementById('reloadBatches').addEventListener('click', () => loadBatches().catch(err => showToast(err.message, 'error')));
+            document.getElementById('reloadLocations').addEventListener('click', () => loadLocations().catch(err => showToast(err.message, 'error')));
+            document.getElementById('reloadInventory').addEventListener('click', () => loadInventory().catch(err => showToast(err.message, 'error')));
+            document.getElementById('reloadReceipts').addEventListener('click', () => loadReceipts().catch(err => showToast(err.message, 'error')));
+            document.getElementById('reloadExecutions').addEventListener('click', () => loadExecutions().catch(err => showToast(err.message, 'error')));
+            document.getElementById('reloadTransactions').addEventListener('click', () => loadTransactions().catch(err => showToast(err.message, 'error')));
+
+            document.getElementById('skuFetchBtn').addEventListener('click', () => fetchAndShow('skus', 'skuFetchId', 'skuFetchResult'));
+            document.getElementById('labelFetchBtn').addEventListener('click', () => fetchAndShow('labels', 'labelFetchId', 'labelFetchResult'));
+            document.getElementById('batchFetchBtn').addEventListener('click', () => fetchAndShow('batches', 'batchFetchId', 'batchFetchResult'));
+            document.getElementById('locationUpdateBtn').addEventListener('click', async () => {
+                const id = document.getElementById('locationUpdateId').value.trim();
+                if (!id) { showToast('请填写库位 ID', 'error'); return; }
+                const payload = {};
+                const type = document.getElementById('locationUpdateType').value;
+                const desc = document.getElementById('locationUpdateDesc').value;
+                const active = document.getElementById('locationUpdateActive').checked;
+                if (type) payload.location_type = type;
+                if (desc) payload.description = desc;
+                // 若勾选框未变更也可以提交；这里始终传 is_active
+                payload.is_active = active;
+                try {
+                    await apiFetch(`locations/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) });
+                    showToast('库位已更新');
+                    await loadLocations();
+                } catch (err) {
+                    showToast('更新失败: ' + err.message, 'error');
+                }
+            });
+            document.getElementById('receiptUpdateBtn').addEventListener('click', async () => {
+                const id = document.getElementById('receiptUpdateId').value.trim();
+                if (!id) { showToast('请填写入库单 ID', 'error'); return; }
+                const statusOpt = document.getElementById('receiptUpdateStatus').value;
+                const ref = document.getElementById('receiptUpdateRef').value;
+                const op = document.getElementById('receiptUpdateOperator').value;
+                const payload = {};
+                if (statusOpt) payload.status = statusOpt;
+                if (ref) payload.reference_no = ref;
+                if (op) payload.operator = Number(op);
+                try {
+                    await apiFetch(`receipts/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) });
+                    showToast('入库单已更新');
+                    await loadReceipts();
+                } catch (err) {
+                    showToast('更新失败: ' + err.message, 'error');
+                }
+            });
+            document.getElementById('skuUpdateBtn').addEventListener('click', async () => {
+                const id = document.getElementById('skuUpdateId').value.trim();
+                if (!id) { showToast('请填写 SKU ID', 'error'); return; }
+                const code = document.getElementById('skuUpdateCode').value;
+                const name = document.getElementById('skuUpdateName').value;
+                const payload = {};
+                if (code) payload.sku_code = code;
+                if (name) payload.product_name = name;
+                try {
+                    await apiFetch(`skus/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) });
+                    showToast('SKU 已更新');
+                    await loadSkus();
+                } catch (err) {
+                    showToast('更新失败: ' + err.message, 'error');
+                }
+            });
+            document.getElementById('labelUpdateBtn').addEventListener('click', async () => {
+                const id = document.getElementById('labelUpdateId').value.trim();
+                if (!id) { showToast('请填写标签版本 ID', 'error'); return; }
+                const fnsku = document.getElementById('labelUpdateFnsku').value;
+                const upc = document.getElementById('labelUpdateUpc').value;
+                const payload = {};
+                if (fnsku) payload.fnsku = fnsku;
+                if (upc) payload.upc = upc;
+                try {
+                    await apiFetch(`labels/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) });
+                    showToast('标签版本已更新');
+                    await loadLabels();
+                } catch (err) {
+                    showToast('更新失败: ' + err.message, 'error');
+                }
+            });
+            document.getElementById('batchUpdateBtn').addEventListener('click', async () => {
+                const id = document.getElementById('batchUpdateId').value.trim();
+                if (!id) { showToast('请填写批次 ID', 'error'); return; }
+                const code = document.getElementById('batchUpdateCode').value;
+                const label = document.getElementById('batchUpdateLabel').value;
+                const qty = document.getElementById('batchUpdateQty').value;
+                const payload = {};
+                if (code) payload.batch_code = code;
+                if (label) payload.label = Number(label);
+                if (qty) payload.quantity = Number(qty);
+                try {
+                    await apiFetch(`batches/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) });
+                    showToast('批次已更新');
+                    await loadBatches();
+                } catch (err) {
+                    showToast('更新失败: ' + err.message, 'error');
+                }
+            });
+            document.getElementById('executionUpdateBtn').addEventListener('click', async () => {
+                const id = document.getElementById('executionUpdateId').value.trim();
+                if (!id) { showToast('请填写执行 ID', 'error'); return; }
+                const statusOpt = document.getElementById('executionUpdateStatus').value;
+                const picker = document.getElementById('executionUpdatePicker').value;
+                const tracking = document.getElementById('executionUpdateTracking').value;
+                const payload = {};
+                if (statusOpt) payload.status = statusOpt;
+                if (picker) payload.picker = Number(picker);
+                if (tracking) payload.tracking_number = tracking;
+                try {
+                    await apiFetch(`executions/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) });
+                    showToast('执行单已更新');
+                    await loadExecutions();
+                } catch (err) {
+                    showToast('更新失败: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('skuForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const form = new FormData(e.target);
+                const payload = {
+                    sku_code: form.get('sku_code'),
+                    product_name: form.get('product_name') || ''
+                };
+                try {
+                    await apiFetch('skus/', { method: 'POST', body: JSON.stringify(payload) });
+                    showToast('SKU 已创建');
+                    e.target.reset();
+                    await loadSkus();
+                } catch (err) {
+                    showToast('创建失败: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('labelForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const form = new FormData(e.target);
+                const payload = {
+                    sku: Number(form.get('sku')),
+                    fnsku: form.get('fnsku'),
+                    upc: form.get('upc') || '',
+                    created_by: form.get('created_by') || 'system'
+                };
+                if (!payload.sku) {
+                    showToast('请选择 SKU', 'error');
+                    return;
+                }
+                try {
+                    const res = await apiFetch('labels/', { method: 'POST', body: JSON.stringify(payload) });
+                    showToast(`已生成 v${res.version_number}`);
+                    e.target.reset();
+                    await loadLabels();
+                } catch (err) {
+                    showToast('创建失败: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('batchForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const form = new FormData(e.target);
+                const payload = {
+                    batch_code: form.get('batch_code'),
+                    label: Number(form.get('label')),
+                    quantity: Number(form.get('quantity')),
+                };
+                if (!payload.label) {
+                    showToast('请选择标签版本', 'error');
+                    return;
+                }
+                try {
+                    await apiFetch('batches/', { method: 'POST', body: JSON.stringify(payload) });
+                    showToast('批次已创建');
+                    e.target.reset();
+                    await loadBatches();
+                } catch (err) {
+                    showToast('创建失败: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('reviewForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const form = new FormData(e.target);
+                const batchId = form.get('batch');
+                const payload = {
+                    reviewer_role: form.get('role'),
+                    operator_id: Number(form.get('operator')),
+                    approved: form.get('approved') === 'true',
+                    comment: form.get('comment') || ''
+                };
+                if (!batchId) {
+                    showToast('请选择批次', 'error');
+                    return;
+                }
+                try {
+                    await apiFetch(`batches/${batchId}/review/`, { method: 'POST', body: JSON.stringify(payload) });
+                    showToast('审核已提交');
+                    e.target.reset();
+                    await loadBatches();
+                } catch (err) {
+                    showToast('审核失败: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('locationForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const form = new FormData(e.target);
+                const payload = {
+                    code: form.get('code'),
+                    location_type: form.get('location_type'),
+                    description: form.get('description') || '',
+                    is_active: form.get('is_active') === 'on'
+                };
+                try {
+                    await apiFetch('locations/', { method: 'POST', body: JSON.stringify(payload) });
+                    showToast('库位已创建');
+                    e.target.reset();
+                    await loadLocations();
+                } catch (err) {
+                    showToast('创建失败: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('receiptForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const form = new FormData(e.target);
+                const payload = {
+                    receipt_no: form.get('receipt_no'),
+                    reference_no: form.get('reference_no') || '',
+                    operator: form.get('operator') ? Number(form.get('operator')) : null
+                };
+                try {
+                    await apiFetch('receipts/', { method: 'POST', body: JSON.stringify(payload) });
+                    showToast('入库单已创建');
+                    e.target.reset();
+                    await loadReceipts();
+                } catch (err) {
+                    showToast('创建失败: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('receiptItemForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const form = new FormData(e.target);
+                const receiptId = form.get('receipt');
+                const payload = {
+                    label_version: Number(form.get('label_version')),
+                    target_location: Number(form.get('target_location')),
+                    quantity_declared: Number(form.get('quantity_declared')),
+                    quantity_received: Number(form.get('quantity_received')),
+                    scanned_hash: form.get('scanned_hash') || ''
+                };
+                if (!receiptId) { showToast('请填写入库单 ID', 'error'); return; }
+                try {
+                    await apiFetch(`receipts/${receiptId}/items/`, { method: 'POST', body: JSON.stringify(payload) });
+                    showToast('入库明细已添加');
+                    e.target.reset();
+                    await loadReceipts();
+                    await loadInventory();
+                    await loadTransactions();
+                } catch (err) {
+                    showToast('添加失败: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('executionForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const form = new FormData(e.target);
+                const payload = {
+                    batch: Number(form.get('batch')),
+                    picker: form.get('picker') ? Number(form.get('picker')) : null,
+                    status: form.get('status'),
+                    tracking_number: form.get('tracking_number') || ''
+                };
+                if (!payload.batch) { showToast('请填写批次 ID', 'error'); return; }
+                try {
+                    await apiFetch('executions/', { method: 'POST', body: JSON.stringify(payload) });
+                    showToast('执行单已创建');
+                    e.target.reset();
+                    await loadExecutions();
+                } catch (err) {
+                    showToast('创建失败: ' + err.message, 'error');
+                }
+            });
+        }
+
+        async function bootstrap() {
+            const cached = localStorage.getItem('warehouse_api_base');
+            if (cached) {
+                state.baseUrl = cached;
+                document.getElementById('baseUrl').value = cached;
+            }
+            bindForms();
+            try {
+                await Promise.all([
+                    loadSkus(),
+                    loadLabels(),
+                    loadBatches(),
+                    loadLocations(),
+                    loadInventory(),
+                    loadReceipts(),
+                    loadExecutions(),
+                    loadTransactions()
+                ]);
+                showToast('已连接 API');
+            } catch (err) {
+                log('连接失败: ' + err.message);
+                showToast('连接失败，请检查 API 地址', 'error');
+            }
+        }
+
+        bootstrap();
+    </script>
+</body>
+</html>

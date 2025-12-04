@@ -1,0 +1,14 @@
+# Virtual env
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Django DB / media
+db.sqlite3
+media/
+
+# VSCode
+.vscode/
